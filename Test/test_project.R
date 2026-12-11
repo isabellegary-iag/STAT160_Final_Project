@@ -1,5 +1,6 @@
 # Test for STAT 1560 Final Project functions
 
+# Settings / libraries
 library(testthat)
 source("../project_functions.R")
 set.seed(1560)
@@ -86,3 +87,7 @@ test_that("simulate_day errors on invalid parameters", {
   expect_error(simulate_day(pop, inf_per = -1), "inf_per")
   expect_error(simulate_day(pop, inf_per = 0), "inf_per")
 })
+
+
+
+# NEED TO ADD TESTS for run_simulation and run_many_sims

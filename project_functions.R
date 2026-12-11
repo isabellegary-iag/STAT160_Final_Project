@@ -99,7 +99,69 @@ simulate_day <- function(pop, Ro = 15, incub_per = 10, inf_per = 8){
   pop
 }
 
+#' Simulating one outbreak
+#'
+#' @description run_simulation creates an initial population and repeatedly
+#' calls simulate_day to simulate a measles outbreak over a set number of days
+#' @param pop_size total population size (e.g., 10000)
+#' @param vacc_cov vaccination coverage (0 to 1)
+#' @param vacc_eff vaccine effectiveness (0 to 1)
+#' @param n_days number of days to simulate. n_days must be a positive, whole
+#' number
+#' @param Ro basic reproduction number (default 15)
+#' @param incub_per incubation period in days (default 10)
+#' @param inf_per infectious period in days (default 8)
+#' @return a dataframe with one row per day (day 0 to n_days). 
+#' Columns are day, susceptible, exposed, infectious, recovered, and protected
+run_simulation <- function(pop_size, vacc_cov, vacc_eff, n_days, Ro = 15, 
+                           incub_per = 10, inf_per = 8){
+  # Check inputs
+  if (n_days < 1 || n_days != round(n_days)) {
+    stop("n_days must be a positive whole number")
+  }
+  
+  pop <- initial_pop(pop_size, vacc_cov, vacc_eff)
+  
+  # preallocation of a matrix that will be used to store each day's counts
+  # in this matrix, row 1 is day 0
+  # fill each cell with a numeric missing value as a placeholder
+  results <- matrix(NA_real_, 
+                    nrow = n_days + 1, # one row per day, plus 1 for day 0
+                    ncol = length(pop), # make enough columns for the pop vector
+                    dimnames = list(NULL, names(pop))) # name cols
+  
+  # store day 0 in the matrix
+  results[1, ] <- pop
+  
+  # Simulate each day from 1 to the number of days defined in function
+  for (x in 1:n_days) {
+    # use the simulate_day function to return a new population vector
+    pop <- simulate_day(pop, Ro, incub_per, inf_per)
+    # update matrix row-by-row for each simulated day
+    results[x + 1, ] <- pop
+  }
+  
+  results %>%
+    # convert into data frame
+    as.data.frame() %>%
+    # add a first column for days
+    mutate(day = 0:n_days, .before = 1)
+}
 
+
+
+run_many_sims <- function(n_sims, pop_size, vacc_cov, vacc_eff, n_days, 
+                         Ro = 15, incub_per = 10, inf_per = 8){
+  # lapply returns a list of length to the defined number of simulations
+  # lapply applies the run_simulation over each simulation number 
+  sims <- lapply(1:n_sims, function(r) {
+    run_simulation(pop_size, vacc_cov, vacc_eff, n_days,
+                   Ro, incub_per, inf_per) %>%
+      mutate(sim = r, .before = 1)
+  })
+  
+  bind_rows(sims)
+}
 
 
 
