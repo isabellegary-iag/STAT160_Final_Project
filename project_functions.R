@@ -59,6 +59,17 @@ initial_pop <- function(pop_size, vacc_cov, vacc_eff){
 #' @return named numeric vector with updated counts for susceptible, exposed,
 #'   infectious, recovered, and protected
 simulate_day <- function(pop, Ro = 15, incub_per = 10, inf_per = 8){
+  # Check inputs
+  if (Ro < 0) stop("Ro must be greater than or equal to 0")
+  if (incub_per <= 0) stop("incub_per must be greater than 0")
+  if (inf_per <= 0) stop("inf_per must be greater than 0")
+  if (!identical(names(pop), 
+                 c("susceptible", "exposed", "infectious", 
+                   "recovered", "protected"))) {
+    stop("pop must be a named vector with susceptible, exposed, infectious, 
+         recovered, and protected")
+  }
+  
   # Convert time periods into daily rates
   gamma <- 1 / inf_per
   sigma <- 1 / incub_per
@@ -83,6 +94,7 @@ simulate_day <- function(pop, Ro = 15, incub_per = 10, inf_per = 8){
   pop["exposed"] <- pop["exposed"] + new_exp - new_inf
   pop["infectious"] <- pop["infectious"] + new_inf - new_rec
   pop["recovered"] <- pop["recovered"] + new_rec
+  stopifnot(!anyNA(pop))
   
   pop
 }

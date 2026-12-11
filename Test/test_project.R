@@ -1,12 +1,88 @@
+# Test for STAT 1560 Final Project functions
+
 library(testthat)
 source("../project_functions.R")
 set.seed(1560)
 
+comp_names <- c("susceptible", 
+                "exposed", 
+                "infectious", 
+                "recovered", 
+                "protected")
 
-test_that("Description of test", {
- # expect_equal(input, output)
-  #expect_true(____)
-  #expect_names(input, names)
-  #expect_gt
- # expect_false
+# Tests for initial_pop
+test_that("initial_pop returns a named numeric vector with all compartments", {
+  pop <- initial_pop(10000, 0.9, 0.97)
+  expect_type(pop, "double")
+  expect_length(pop, 5)
+  expect_identical(names(pop), comp_names)
+  })
+
+test_that("initial_pop compartments sum to the population size", {
+  expect_equal(sum(initial_pop(10000, 0.9, 0.97)), 10000)
+  expect_equal(sum(initial_pop(10000, 0.5, 0.8)), 10000)
+  expect_equal(sum(initial_pop(500, 0.33, 0.91)), 500)
+})
+
+test_that("initial_pop gives the correct counts for a known case", {
+  pop <- initial_pop(10000, 0.5, 0.5)
+  # protected (rounded) = (10000 - 5) * 0.5 * 0.5
+  expect_equal(unname(pop["protected"]), 2499)
+  # susceptible = (10000-5) - protected
+  expect_equal(unname(pop["susceptible"]), 7496)
+})
+
+test_that("initial_pop handles no vaccination and perfect vaccination", {
+  none <- initial_pop(10000, 0, 0.97)
+  expect_equal(unname(none["protected"]), 0)
+  expect_equal(unname(none["susceptible"]), 9995)
+  
+  perfect <- initial_pop(10000, 1, 1)
+  expect_equal(unname(perfect["protected"]), 9995)
+  expect_equal(unname(perfect["susceptible"]), 0)
+})
+
+test_that("initial_pop errors on invalid coverage or effectiveness", {
+  expect_error(initial_pop(10000, -0.1, 0.97), "vacc_cov")
+  expect_error(initial_pop(10000, 1.1, 0.97), "vacc_cov")
+  expect_error(initial_pop(10000, 0.9, -0.1), "vacc_eff")
+  expect_error(initial_pop(10000, 0.9, 1.5), "vacc_eff")
+})
+
+# Tests for simulate_day
+test_that("simulate_day returns the correct compartments", {
+  new_pop <- simulate_day(initial_pop(10000, 0.9, 0.97))
+  expect_length(new_pop, 5)
+  expect_identical(names(new_pop), comp_names)
+})
+
+test_that("simulate_day conserves the total population", {
+  pop <- initial_pop(10000, 0.5, 0.97)
+  expect_equal(sum(simulate_day(pop)), 10000)
+})
+
+test_that("simulate_day does not make changes to the protected group", {
+  pop <- initial_pop(10000, 0.9, 0.97)
+  expect_equal(simulate_day(pop)["protected"], pop["protected"])
+})
+
+test_that("simulate_day with Ro = 0 causes no new exposures", {
+  pop <- initial_pop(10000, 0.5, 0.97)
+  new_pop <- simulate_day(pop, Ro = 0)
+  expect_equal(new_pop["susceptible"], pop["susceptible"])
+})
+
+test_that("simulate_day does nothing when there is no disease", {
+  pop <- c(susceptible = 9000, exposed = 0, infectious = 0,
+           recovered = 0, protected = 1000)
+  expect_equal(simulate_day(pop), pop)
+})
+
+test_that("simulate_day errors on invalid parameters", {
+  pop <- initial_pop(10000, 0.9, 0.97)
+  expect_error(simulate_day(pop, Ro = -1), "Ro")
+  expect_error(simulate_day(pop, incub_per = -1), "incub_per")
+  expect_error(simulate_day(pop, incub_per = 0), "incub_per")
+  expect_error(simulate_day(pop, inf_per = -1), "inf_per")
+  expect_error(simulate_day(pop, inf_per = 0), "inf_per")
 })
