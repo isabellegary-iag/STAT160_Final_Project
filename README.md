@@ -1,4 +1,4 @@
-# STAT160_Final_Project
+# STAT160_Final_Project - IN PROGRESS
 
 ## Findings
 
