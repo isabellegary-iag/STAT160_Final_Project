@@ -9,6 +9,12 @@
 # User-specific files
 .Ruserdata
 
+# Data (see README)
+data/
+
+# Simulation output
+results/*.rds
+
 # Example code in package build process
 *-Ex.R
 
