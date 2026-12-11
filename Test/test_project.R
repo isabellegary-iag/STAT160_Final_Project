@@ -165,6 +165,7 @@ test_that("run_simulation matches a hand calculation, if all probabilities are 1
   expect_equal(out, expected)
 })
 
+# Tests for run_many_sims
 
 
 

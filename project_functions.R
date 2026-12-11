@@ -66,8 +66,7 @@ simulate_day <- function(pop, Ro = 15, incub_per = 10, inf_per = 8){
   if (!identical(names(pop), 
                  c("susceptible", "exposed", "infectious", 
                    "recovered", "protected"))) {
-    stop("pop must be a named vector with susceptible, exposed, infectious, 
-         recovered, and protected")
+    stop("pop must be a named vector with susceptible, exposed, infectious, recovered, and protected")
   }
   
   # Convert time periods into daily rates
@@ -190,13 +189,15 @@ run_many_sims <- function(n_sims, pop_size, vacc_cov, vacc_eff, n_days,
 
 #' Summarizing each simulation
 #'
-#' @description summarize_sims will take in the simulation results. The function
-#' will add additional columns into the data frame, including final_size of
-#' the infected population, the max number of infectious individuals, the 
-#' day at which peak infections occurred, the day at which the outbreak
-#' ended, and if the outbreak is continuing to go on (if there is still
-#' exposed and infectious cases). 
-#' @param sims data frame of simulation results (output of run_many_sims)
+#' @description summarize_sims reduces each simulated outbreak to a single row
+#' of outcome measures: the final number of infections (individuals ever in
+#' the exposed, infectious, or recovered compartments, including the 5 initial
+#' cases), the maximum number of infectious individuals, the day the peak
+#' occurred, the last day with any exposed or infectious individuals, and
+#' whether the outbreak was still ongoing (any exposed or infectious
+#' individuals) at the end of the simulation.
+#' @param sims data frame of simulation results (output of run_many_sims,
+#'   can be several scenarios combined)
 #' @return a data frame with one row per simulation per scenario. Columns are
 #'   vacc_cov, vacc_eff, sim, final_size, peak_inf, peak_day, end_day,
 #'   and ongoing
@@ -212,5 +213,7 @@ summarize_sims <- function(sims){
       .groups = "drop"
     )
 }
+
+
 
 
