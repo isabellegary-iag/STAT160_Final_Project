@@ -150,18 +150,67 @@ run_simulation <- function(pop_size, vacc_cov, vacc_eff, n_days, Ro = 15,
 
 
 
-run_many_sims <- function(n_sims, pop_size, vacc_cov, vacc_eff, n_days, 
-                         Ro = 15, incub_per = 10, inf_per = 8){
-  # lapply returns a list of length to the defined number of simulations
-  # lapply applies the run_simulation over each simulation number 
+#' Running many simulations of one vaccination scenario
+#'
+#' @description run_many_sims runs run_simulation repeatedly for the same
+#' vaccination scenario to account for random variation between outbreaks,
+#' then combines all runs into a single data frame.
+#' @param n_sims number of simulations to run. n_sims must be a positive,
+#'   whole number
+#' @param pop_size total population size (e.g., 10000)
+#' @param vacc_cov vaccination coverage (0 to 1)
+#' @param vacc_eff vaccine effectiveness (0 to 1)
+#' @param n_days number of days to simulate. n_days must be a positive, whole
+#'   number
+#' @param Ro basic reproduction number (default 15)
+#' @param incub_per incubation period in days (default 10)
+#' @param inf_per infectious period in days (default 8)
+#' @return a data frame with n_sims * (n_days + 1) rows. Columns are sim,
+#'   vacc_cov, vacc_eff, day, susceptible, exposed, infectious, recovered,
+#'   and protected
+run_many_sims <- function(n_sims, pop_size, vacc_cov, vacc_eff, n_days,
+                          Ro = 15, incub_per = 10, inf_per = 8){
+  # Check inputs
+  if (n_sims < 1 || n_sims != round(n_sims)) {
+    stop("n_sims must be a positive whole number")
+  }
+  
+  # lapply returns a list with one data frame per simulation
   sims <- lapply(1:n_sims, function(r) {
     run_simulation(pop_size, vacc_cov, vacc_eff, n_days,
                    Ro, incub_per, inf_per) %>%
       mutate(sim = r, .before = 1)
   })
   
-  bind_rows(sims)
+  # combine all simulations and label them with the scenario
+  bind_rows(sims) %>%
+    mutate(vacc_cov = vacc_cov, vacc_eff = vacc_eff, .after = sim)
 }
 
+
+#' Summarizing each simulation
+#'
+#' @description summarize_sims will take in the simulation results. The function
+#' will add additional columns into the data frame, including final_size of
+#' the infected population, the max number of infectious individuals, the 
+#' day at which peak infections occurred, the day at which the outbreak
+#' ended, and if the outbreak is continuing to go on (if there is still
+#' exposed and infectious cases). 
+#' @param sims data frame of simulation results (output of run_many_sims)
+#' @return a data frame with one row per simulation per scenario. Columns are
+#'   vacc_cov, vacc_eff, sim, final_size, peak_inf, peak_day, end_day,
+#'   and ongoing
+summarize_sims <- function(sims){
+  sims %>%
+    group_by(vacc_cov, vacc_eff, sim) %>%
+    summarize(
+      final_size = max(exposed + infectious + recovered),
+      peak_inf   = max(infectious),
+      peak_day   = day[which.max(infectious)],
+      end_day    = max(day[exposed + infectious > 0]),
+      ongoing    = (exposed + infectious)[day == max(day)] > 0,
+      .groups = "drop"
+    )
+}
 
 

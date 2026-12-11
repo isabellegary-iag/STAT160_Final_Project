@@ -88,6 +88,85 @@ test_that("simulate_day errors on invalid parameters", {
   expect_error(simulate_day(pop, inf_per = 0), "inf_per")
 })
 
+test_that("simulate_day matches a hand calculation when all probabilities are 1", {
+  pop <- c(susceptible = 100, 
+           exposed = 10, 
+           infectious = 20,
+           recovered = 0, 
+           protected = 50)
+  
+  expected <- c(susceptible = 0, 
+                exposed = 100, 
+                infectious = 10,
+                recovered = 20, 
+                protected = 50)
+  
+  # everyone exposed becomes infectious
+  # everyone infectious recovers
+  expect_equal(simulate_day(pop, 
+                            Ro = 15, 
+                            incub_per = 1e-6, 
+                            inf_per = 1e-6), expected)
+})
 
 
-# NEED TO ADD TESTS for run_simulation and run_many_sims
+# Tests for run_simulation
+test_that("run_simulation returns correctly formatted output", {
+  out <- run_simulation(10000, 0.9, 0.97, n_days = 50)
+  expect_equal(class(out), "data.frame")
+  expect_identical(names(out), c("day", comp_names))
+  expect_equal(nrow(out), 51)
+  expect_equal(out$day, 0:50)
+})
+
+test_that("run_simulation day 0 matches initial_pop", {
+  out <- run_simulation(10000, 0.9, 0.97, n_days = 50)
+  expect_equal(unlist(out[1, comp_names]), initial_pop(10000, 0.9, 0.97))
+})
+
+test_that("run_simulation conserves the population every day", {
+  out <- run_simulation(10000, 0.5, 0.97, n_days = 100)
+  expect_true(all(rowSums(out[, comp_names]) == 10000))
+})
+
+test_that("run_simulation has no missing, negative, or fractional counts", {
+  set.seed(1)
+  out <- run_simulation(10000, 0.5, 0.97, n_days = 100)
+  counts <- as.matrix(out[, comp_names])
+  expect_false(anyNA(counts))
+  expect_true(all(counts >= 0))
+  expect_true(all(counts == round(counts)))
+})
+
+test_that("run_simulation with perfect vaccination has no new infections", {
+  out <- run_simulation(10000, 1, 1, n_days = 100)
+  expect_true(all(out$susceptible == 0))
+  expect_equal(sum(out[101, c("exposed", "infectious", "recovered")]), 5)
+})
+
+test_that("run_simulation errors on invalid n_days", {
+  expect_error(run_simulation(10000, 0.9, 0.97, n_days = 0), "n_days")
+  expect_error(run_simulation(10000, 0.9, 0.97, n_days = -10), "n_days")
+  expect_error(run_simulation(10000, 0.9, 0.97, n_days = 10.5), "n_days")
+})
+
+test_that("run_simulation matches a hand calculation, if all probabilities are 1", {
+  out <- run_simulation(105, 0.5, 1, n_days = 4,
+                        Ro = 15, incub_per = 1e-6, inf_per = 1e-6)
+  
+  expected <- data.frame(
+    day         = 0:4,
+    susceptible = c(50,  0,  0,  0,  0),
+    exposed     = c( 0, 50,  0,  0,  0),
+    infectious  = c( 5,  0, 50,  0,  0),
+    recovered   = c( 0,  5,  5, 55, 55),
+    protected   = c(50, 50, 50, 50, 50))
+  
+  expect_equal(out, expected)
+})
+
+
+
+
+
+
