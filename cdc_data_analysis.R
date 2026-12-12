@@ -183,11 +183,23 @@ ggplot(cases_vs_cov, aes(x = Estimated.Percent.Vaccinated, y = cases)) +
 
 # Is there a statistically meaningful difference in cases
 # for different vaccination rates?
-corr_test <- 
-  cor.test(cases_vs_cov$Estimated.Percent.Vaccinated,
-         cases_vs_cov$cases,
-         method = "spearman")
-p_value <- corr_test$p.value
-rho <- corr_test$estimate
+corr_test <- cor.test(cases_vs_cov$Estimated.Percent.Vaccinated,
+                      cases_vs_cov$cases,
+                      method = "spearman")
+
+corr_results <- data.frame(
+  rho = round(unname(corr_test$estimate), 3),
+  p_value = signif(corr_test$p.value, 3),
+  significant = corr_test$p.value < 0.05)
 
 
+
+
+########### Connecting to project_functions
+# What would simulation look like given CDC vaccination rates, does
+# our simplified model predict cases similar to CDC case data?
+
+# simulate each state
+state_results_file <- file.path("results", "state_sims.rds")
+
+# IN PROGRESS

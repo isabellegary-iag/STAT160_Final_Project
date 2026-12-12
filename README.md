@@ -10,6 +10,12 @@
 
 ## Files
 
+`project_functions.R`: Contains the functions to run the SEIRV simulation. (ADD MORE DETAIL) `test_project.R`: Contains the tests for all functions in `project_functions.R` `project_analysis.R`: Contains the analysis for SEIRV simulations. `cdc_data_analysis.R`: Contains analysis on the CDC data for measles cases and vaccination rates by state.
+
+### Data
+
+Data is found in `data/`
+
 ### Functions
 
 ### Tests
