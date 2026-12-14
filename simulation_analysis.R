@@ -6,15 +6,16 @@ set.seed(1560)
 
 
 pop_size  <- 10000
-vaccine_eff  <- 0.97
-Ro        <- 15
-incubation_period <- 10
-infectious_period <- 8
+vaccine_eff  <- 0.97 # effectiveness of two dose measles vaccine
+Ro        <- 15 # Ro for measles
+incubation_period <- 10 # incubation period for measles 
+infectious_period <- 8 # infectious period for measles
 n_sims    <- 500
-n_days    <- 365
-coverages <- c(0.70, 0.80, 0.85, 0.90, 0.95, 0.98)
+n_days    <- 365 # one year 
+coverages <- c(0.70, 0.80, 0.85, 0.90, 0.95, 0.98) # vaccination coverages of interest
 # Define what is considered a major outbreak
 # 10x the initial cases (10 * 5)
+# "Large outbreaks" with 50 or more cases
 major_threshold <- 50
 
 # Define coverage needed for herd immunity

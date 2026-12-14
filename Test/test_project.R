@@ -304,7 +304,7 @@ test_that("summarize_sims matches a hand calculation, if all probabilities are 1
   expect_equal(out$ongoing, c(FALSE, FALSE))
 })
 
-test_that("summarize_sims works on a hand-made data frame", {
+test_that("summarize_sims works on a hand made data frame", {
   # sim 1 is still growing at the end; sim 2 dies out on day 2
   sims <- data.frame(
     vacc_cov   = 0.9, vacc_eff = 0.97,
