@@ -22,21 +22,26 @@ initial_pop <- function(pop_size, vacc_cov, vacc_eff){
   # Check inputs
   if (vacc_cov < 0 || vacc_cov > 1) stop("vacc_cov must be between 0 and 1")
   if (vacc_eff < 0 || vacc_eff > 1) stop("vacc_eff must be between 0 and 1")
+  if (pop_size <=0) stop("pop_size must be greater than 0")
   
   # Constant starting compartments
-  expo <- 0
-  inf <- 5
-  rec <- 0
+  expo <- 0 # nobody exposed
+  inf <- 5 # 5 infectious people (to start the outbreak)
+  rec <- 0 # nobody starts recovered
   
-  # People remaining
+  # People remaining outside of the defined starting components
   remaining <- pop_size - expo - inf - rec
   
   # Protected indivs are those that are effectively vaccinated
+  # remaining * coverage = number vaccinated
+  # * effectiveness = number actually protected
+  # round() makes it a whole number of people
   pro <- round(remaining * vacc_cov * vacc_eff)
   
   # The remaining population is susceptible
   sus <- remaining - pro
   
+  # Combine the five counts into one vector; add names to each value
   c(susceptible = sus,
     exposed = expo,
     infectious = inf,
@@ -60,7 +65,7 @@ initial_pop <- function(pop_size, vacc_cov, vacc_eff){
 #'   infectious, recovered, and protected
 simulate_day <- function(pop, Ro = 15, incub_per = 10, inf_per = 8){
   # Check inputs
-  if (Ro < 0) stop("Ro must be greater than or equal to 0")
+  if (Ro < 0) stop("Ro must be greater than or equal to 0") # Ro can be 0 (no transmission) but not negative)
   if (incub_per <= 0) stop("incub_per must be greater than 0")
   if (inf_per <= 0) stop("inf_per must be greater than 0")
   if (!identical(names(pop), 
@@ -70,20 +75,25 @@ simulate_day <- function(pop, Ro = 15, incub_per = 10, inf_per = 8){
   }
   
   # Convert time periods into daily rates
-  gamma <- 1 / inf_per
-  sigma <- 1 / incub_per
-  beta <- Ro * gamma
+  gamma <- 1 / inf_per # recovery rate 
+  sigma <- 1 / incub_per # progression rate
+  beta <- Ro * gamma # transmission rate
   
-  N <- sum(pop)
+  N <- sum(pop) # total population size (sum of all 5 compartments)
   
   # Convert these rates into daily probabilities
-  lambda <- beta * pop["infectious"] / N
+  lambda <- beta * pop["infectious"] / N # lamda - rate at which one sus person gets infected per day
+  # beta - number of contacts to spread measles
+  # I / N - fraction of the population that is infectious
+  # change of no event is e^(-rate)
+  # chance of at least one event is p = 1 - e^(-rate)
   p_inf <- 1 - exp(-lambda) # S -> E
   p_prog <- 1 - exp(-sigma) # E -> I
   p_rec <- 1 - exp(-gamma) # I -> R
   
   # Find the number of people moving between the compartment
   # This uses random binomial draws based on the calculated probs
+  # rbinom(n, size, prob)
   new_exp <- rbinom(1, size = pop["susceptible"], prob = p_inf)
   new_inf <- rbinom(1, size = pop["exposed"], prob = p_prog)
   new_rec <- rbinom(1, size = pop["infectious"], prob = p_rec)
@@ -119,6 +129,7 @@ run_simulation <- function(pop_size, vacc_cov, vacc_eff, n_days, Ro = 15,
     stop("n_days must be a positive whole number")
   }
   
+  # create the starting population on day 0 
   pop <- initial_pop(pop_size, vacc_cov, vacc_eff)
   
   # preallocation of a matrix that will be used to store each day's counts
@@ -175,13 +186,18 @@ run_many_sims <- function(n_sims, pop_size, vacc_cov, vacc_eff, n_days,
   }
   
   # lapply returns a list with one data frame per simulation
+  # each r = 1, 2, ..., n_sims and collects the results in a list
   sims <- lapply(1:n_sims, function(r) {
+    # one full outbreak
     run_simulation(pop_size, vacc_cov, vacc_eff, n_days,
                    Ro, incub_per, inf_per) %>%
+      # add a column labeled with simulation number (r)
       mutate(sim = r, .before = 1)
   })
   
   # combine all simulations and label them with the scenario
+  # bind rows - stacks the lists of data frames into one data frame
+  # mutate - add cov and eff to every row
   bind_rows(sims) %>%
     mutate(vacc_cov = vacc_cov, vacc_eff = vacc_eff, .after = sim)
 }
@@ -203,13 +219,15 @@ run_many_sims <- function(n_sims, pop_size, vacc_cov, vacc_eff, n_days,
 #'   and ongoing
 summarize_sims <- function(sims){
   sims %>%
+    # Split the data into groups - one group per simulation for each scenario
     group_by(vacc_cov, vacc_eff, sim) %>%
+    # collapse to one row
     summarize(
-      final_size = max(exposed + infectious + recovered),
-      peak_inf   = max(infectious),
-      peak_day   = day[which.max(infectious)],
-      end_day    = max(day[exposed + infectious > 0]),
-      ongoing    = (exposed + infectious)[day == max(day)] > 0,
+      final_size = max(exposed + infectious + recovered), # people never go back to susceptible; so max is always the value on last day - bascially cumulative sum
+      peak_inf   = max(infectious), # largest number of infections on any single day
+      peak_day   = day[which.max(infectious)], # day of peak infections
+      end_day    = max(day[exposed + infectious > 0]), # end day of outbreak
+      ongoing    = (exposed + infectious)[day == max(day)] > 0, # if outbreak is ongoing (TRUE/FALSE)
       .groups = "drop"
     )
 }
