@@ -18,6 +18,9 @@ n_state_sims      <- 100   # simulations per state
 major_threshold   <- 50
 herd_cov          <- (1 - 1 / Ro) / vaccine_eff
 
+# where files will be saved
+dir.create("results", showWarnings = FALSE)
+
 cases <- read.csv("data/measles_cases.csv")
 vacc_rates <- read.csv("data/measles_vaccines.csv")
 
@@ -75,22 +78,28 @@ cases_long <- cases %>%
   mutate(case_year = as.integer(case_year))
 
 # Summary table by year
-cases_long %>%
+case_summary <- cases_long %>%
   group_by(case_year) %>%
   summarize(total_cases = sum(cases, na.rm = TRUE),
             locations_w_cases = sum(cases > 0, na.rm = TRUE),
             median_cases = median(cases, na.rm = TRUE),
             max_cases = max(cases, na.rm = TRUE),
-            max_location = Location[which.max(cases)]) %>%
-  kable()
+            max_location = Location[which.max(cases)])
+
+kable(case_summary)
+write_csv(case_summary, file.path("results", "cdc_case_summary_by_year.csv"))
 
 # Distribution of cases
-ggplot(cases_long, aes(x = cases)) +
+cases_hist <- ggplot(cases_long, aes(x = cases)) +
   geom_histogram(bins = 20, fill = "steelblue", color = "white") +
   scale_x_continuous(trans = "log1p", breaks = c(0, 1, 10, 100, 1000)) +
   facet_wrap(~ case_year, ncol = 1) +
   labs(x = "Measles cases (log scale)", y = "Number of locations") +
   theme_minimal()
+
+cases_hist
+ggsave(file.path("results", "cdc_cases_distribution.png"), cases_hist,
+       width = 7, height = 7, dpi = 300, bg = "white")
 
 # States with the most cases
 top_states <- cases_long %>%
@@ -98,7 +107,7 @@ top_states <- cases_long %>%
   summarize(total = sum(cases, na.rm = TRUE)) %>%
   slice_max(total, n = 10)
 
-cases_long %>%
+top_states_plot <- cases_long %>%
   filter(Location %in% top_states$Location) %>%
   mutate(Location = fct_reorder(Location, cases, .fun = sum)) %>%
   ggplot(aes(x = cases, y = Location, fill = factor(case_year))) +
@@ -108,13 +117,17 @@ cases_long %>%
        title = "Locations with the most measles cases, 2024-2026") +
   theme_minimal()
 
+top_states_plot
+ggsave(file.path("results", "cdc_top_states.png"), top_states_plot,
+       width = 8, height = 5, dpi = 300, bg = "white")
+
 # States with the least cases
 low_states <- cases_long %>%
   group_by(Location) %>%
   summarize(total = sum(cases, na.rm = TRUE)) %>%
   slice_min(total, n = 10)
 
-cases_long %>%
+low_states_plot <- cases_long %>%
   filter(Location %in% low_states$Location) %>%
   mutate(Location = fct_reorder(Location, cases, .fun = sum)) %>%
   ggplot(aes(x = cases, y = Location, fill = factor(case_year))) +
@@ -124,32 +137,43 @@ cases_long %>%
        title = "Locations with the least measles cases, 2024-2026") +
   theme_minimal()
 
+low_states_plot
+ggsave(file.path("results", "cdc_low_states.png"), low_states_plot,
+       width = 8, height = 5, dpi = 300, bg = "white")
+
 # Looking at the year 2025-2026 specifically
 # Summary of 2025 - 2026 coverage
-recent_vacc_rates %>%
+coverage_summary <- recent_vacc_rates %>%
   summarize(n_locations   = n(),
             median = median(Estimated.Percent.Vaccinated),
             min = min(Estimated.Percent.Vaccinated),
             max = max(Estimated.Percent.Vaccinated),
             n_below_95 = sum(Estimated.Percent.Vaccinated < 95),
-            pct_below_95 = mean(Estimated.Percent.Vaccinated < 95) * 100) %>%
-  kable(digits = 1)
+            pct_below_95 = mean(Estimated.Percent.Vaccinated < 95) * 100)
+
+kable(coverage_summary, digits = 1)
+write_csv(coverage_summary, file.path("results", "cdc_coverage_summary_2025_26.csv"))
 
 # Distribution of coverage
-ggplot(recent_vacc_rates, aes(x = Estimated.Percent.Vaccinated)) +
+coverage_hist <- ggplot(recent_vacc_rates, aes(x = Estimated.Percent.Vaccinated)) +
   geom_histogram(binwidth = 1, fill = "steelblue", color = "white") +
   geom_vline(xintercept = 95, linetype = "dashed") +
   geom_vline(xintercept = herd_cov * 100, linetype = "dotted", color = "red") +
   annotate("text", x = 95, y = Inf, label = "95% target",
            hjust = 1.1, vjust = 1.5) +
-  annotate("text", x = 96.2, y = Inf, label = "Herd
+  annotate("text", x = herd_cov * 100, y = Inf, label = "Herd
 immunity",
            hjust = -0.1, vjust = 1.2, color = "red") +
   labs(x = "Estimated % vaccinated (2025-26)", y = "Number of locations") +
   theme_minimal()
 
+coverage_hist
+ggsave(file.path("results", "cdc_coverage_distribution.png"), coverage_hist,
+       width = 7, height = 5, dpi = 300, bg = "white")
+
+
 # Ranking by coverage
-recent_vacc_rates %>%
+coverage_rank_plot <- recent_vacc_rates %>%
   mutate(Location = fct_reorder(Location, Estimated.Percent.Vaccinated)) %>%
   ggplot(aes(x = Estimated.Percent.Vaccinated, y = Location)) +
   geom_point(aes(color = Estimated.Percent.Vaccinated < 95)) +
@@ -160,12 +184,16 @@ recent_vacc_rates %>%
   theme_minimal() +
   theme(axis.text.y = element_text(size = 6))
 
+coverage_rank_plot
+ggsave(file.path("results", "cdc_coverage_ranking.png"), coverage_rank_plot,
+       width = 6, height = 8, dpi = 300, bg = "white")
+
 # Change over time
 vacc_trend <- vacc_rates %>%
   group_by(School.Year) %>%
   summarize(median_cov = median(Estimated.Percent.Vaccinated))
 
-ggplot() +
+coverage_trend_plot <- ggplot() +
   geom_line(data = vacc_rates,
             aes(x = School.Year, y = Estimated.Percent.Vaccinated, group = Location),
             alpha = 0.2) +
@@ -177,12 +205,16 @@ ggplot() +
   theme_minimal() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
+coverage_trend_plot
+ggsave(file.path("results", "cdc_coverage_trend.png"), coverage_trend_plot,
+       width = 8, height = 5, dpi = 300, bg = "white")
+
 # Cases compared with coverage
 cases_vs_cov <- cases_long %>%
   filter(case_year == 2026) %>%
   inner_join(recent_vacc_rates, by = "Location")
 
-ggplot(cases_vs_cov, aes(x = Estimated.Percent.Vaccinated, y = cases)) +
+cases_vs_cov_plot <- ggplot(cases_vs_cov, aes(x = Estimated.Percent.Vaccinated, y = cases)) +
   geom_point() +
   geom_text(data = slice_max(cases_vs_cov, cases, n = 5),
             aes(label = Location), vjust = -0.7, size = 3) +
@@ -191,6 +223,10 @@ ggplot(cases_vs_cov, aes(x = Estimated.Percent.Vaccinated, y = cases)) +
   labs(x = "Estimated % vaccinated (2025-26)",
        y = "Measles cases in 2026 (log scale)") +
   theme_minimal()
+
+cases_vs_cov_plot
+ggsave(file.path("results", "cdc_cases_vs_coverage.png"), cases_vs_cov_plot,
+       width = 7, height = 5, dpi = 300, bg = "white")
 
 # Is there a statistically meaningful difference in cases
 # for different vaccination rates?
@@ -205,6 +241,7 @@ corr_results <- data.frame(
   significant = corr_test$p.value < 0.05)
 
 kable(corr_results)
+write_csv(corr_results, file.path("results", "cdc_corr_coverage_vs_cases.csv"))
 
 
 ########## Connecting to project_functions
@@ -241,7 +278,7 @@ if (file.exists(state_results_file)) {
 }
 
 # Predicted outcomes for each state, joined with observed 2026 cases
-# for each state: coverage, predicted infections per 10000, predicted prob of major outbreak, observed 2026 cases
+# for each state: coverage, predicted infections per 10000, predicted prob of major outbreak, observed 2026 case
 state_pred <- state_sims %>%
   group_by(Location, vacc_cov) %>%
   summarize(pred_median_size = median(final_size),
@@ -252,14 +289,17 @@ state_pred <- state_sims %>%
   mutate(had_cases = cases > 0)
 
 # Table of predicted vs observed, sorted by coverage
-state_pred %>%
+state_pred_table <- state_pred %>%
   arrange(vacc_cov) %>%
   transmute(Location,
             `Coverage (%)` = round(vacc_cov * 100, 1),
             `Predicted infections per 10,000 (median)` = pred_median_size,
             `Predicted P(major outbreak)` = round(pred_p_major, 2),
-            `Observed cases, 2026` = cases) %>%
-  kable()
+            `Observed cases, 2026` = cases)
+
+kable(state_pred_table)
+write_csv(state_pred_table, file.path("results", "state_predicted_vs_observed.csv"))
+
 
 # 1 - Does the model rank states the same way the real data does?
 # spearman correlation between predicted and observed values
@@ -275,10 +315,11 @@ pred_corr_results <- data.frame(
   significant = pred_corr$p.value < 0.05)
 
 kable(pred_corr_results)
+write_csv(pred_corr_results, file.path("results", "state_corr_predicted_vs_observed.csv"))
 
 # 2. Predicted outbreak size vs observed cases
 # make a scatterplot of predicted outbreak size against observed cases
-ggplot(state_pred, aes(x = pred_median_size, y = cases)) +
+pred_vs_obs_plot <- ggplot(state_pred, aes(x = pred_median_size, y = cases)) +
   geom_point() +
   geom_text(data = slice_max(state_pred, cases, n = 5, with_ties = FALSE),
             aes(label = Location), vjust = -0.7, size = 3) +
@@ -287,3 +328,7 @@ ggplot(state_pred, aes(x = pred_median_size, y = cases)) +
   labs(x = "Simulated infections per 10,000 (median of simulations)",
        y = "Observed measles cases in 2026 (log scale)") +
   theme_minimal()
+
+pred_vs_obs_plot
+ggsave(file.path("results", "state_predicted_vs_observed.png"), pred_vs_obs_plot,
+       width = 7, height = 5, dpi = 300, bg = "white")
