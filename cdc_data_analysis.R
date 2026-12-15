@@ -19,7 +19,7 @@ major_threshold   <- 50
 herd_cov          <- (1 - 1 / Ro) / vaccine_eff
 
 # where files will be saved
-dir.create("results", showWarnings = FALSE)
+dir.create("results/cdc_states_results", showWarnings = FALSE)
 
 cases <- read.csv("data/measles_cases.csv")
 vacc_rates <- read.csv("data/measles_vaccines.csv")
@@ -87,7 +87,7 @@ case_summary <- cases_long %>%
             max_location = Location[which.max(cases)])
 
 kable(case_summary)
-write_csv(case_summary, file.path("results", "cdc_case_summary_by_year.csv"))
+write_csv(case_summary, file.path("results/cdc_states_results", "cdc_case_summary_by_year.csv"))
 
 # Distribution of cases
 cases_hist <- ggplot(cases_long, aes(x = cases)) +
@@ -98,7 +98,7 @@ cases_hist <- ggplot(cases_long, aes(x = cases)) +
   theme_minimal()
 
 cases_hist
-ggsave(file.path("results", "cdc_cases_distribution.png"), cases_hist,
+ggsave(file.path("results/cdc_states_results", "cdc_cases_distribution.png"), cases_hist,
        width = 7, height = 7, dpi = 300, bg = "white")
 
 # States with the most cases
@@ -118,7 +118,7 @@ top_states_plot <- cases_long %>%
   theme_minimal()
 
 top_states_plot
-ggsave(file.path("results", "cdc_top_states.png"), top_states_plot,
+ggsave(file.path("results/cdc_states_results", "cdc_top_states.png"), top_states_plot,
        width = 8, height = 5, dpi = 300, bg = "white")
 
 # States with the least cases
@@ -138,7 +138,7 @@ low_states_plot <- cases_long %>%
   theme_minimal()
 
 low_states_plot
-ggsave(file.path("results", "cdc_low_states.png"), low_states_plot,
+ggsave(file.path("results/cdc_states_results", "cdc_low_states.png"), low_states_plot,
        width = 8, height = 5, dpi = 300, bg = "white")
 
 # Looking at the year 2025-2026 specifically
@@ -152,7 +152,7 @@ coverage_summary <- recent_vacc_rates %>%
             pct_below_95 = mean(Estimated.Percent.Vaccinated < 95) * 100)
 
 kable(coverage_summary, digits = 1)
-write_csv(coverage_summary, file.path("results", "cdc_coverage_summary_2025_26.csv"))
+write_csv(coverage_summary, file.path("results/cdc_states_results", "cdc_coverage_summary_2025_26.csv"))
 
 # Distribution of coverage
 coverage_hist <- ggplot(recent_vacc_rates, aes(x = Estimated.Percent.Vaccinated)) +
@@ -168,7 +168,7 @@ immunity",
   theme_minimal()
 
 coverage_hist
-ggsave(file.path("results", "cdc_coverage_distribution.png"), coverage_hist,
+ggsave(file.path("results/cdc_states_results", "cdc_coverage_distribution.png"), coverage_hist,
        width = 7, height = 5, dpi = 300, bg = "white")
 
 
@@ -185,7 +185,7 @@ coverage_rank_plot <- recent_vacc_rates %>%
   theme(axis.text.y = element_text(size = 6))
 
 coverage_rank_plot
-ggsave(file.path("results", "cdc_coverage_ranking.png"), coverage_rank_plot,
+ggsave(file.path("results/cdc_states_results", "cdc_coverage_ranking.png"), coverage_rank_plot,
        width = 6, height = 8, dpi = 300, bg = "white")
 
 # Change over time
@@ -206,7 +206,7 @@ coverage_trend_plot <- ggplot() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 coverage_trend_plot
-ggsave(file.path("results", "cdc_coverage_trend.png"), coverage_trend_plot,
+ggsave(file.path("results/cdc_states_results", "cdc_coverage_trend.png"), coverage_trend_plot,
        width = 8, height = 5, dpi = 300, bg = "white")
 
 # Cases compared with coverage
@@ -225,7 +225,7 @@ cases_vs_cov_plot <- ggplot(cases_vs_cov, aes(x = Estimated.Percent.Vaccinated, 
   theme_minimal()
 
 cases_vs_cov_plot
-ggsave(file.path("results", "cdc_cases_vs_coverage.png"), cases_vs_cov_plot,
+ggsave(file.path("results/cdc_states_results", "cdc_cases_vs_coverage.png"), cases_vs_cov_plot,
        width = 7, height = 5, dpi = 300, bg = "white")
 
 # Is there a statistically meaningful difference in cases
@@ -241,7 +241,7 @@ corr_results <- data.frame(
   significant = corr_test$p.value < 0.05)
 
 kable(corr_results)
-write_csv(corr_results, file.path("results", "cdc_corr_coverage_vs_cases.csv"))
+write_csv(corr_results, file.path("results/cdc_states_results", "cdc_corr_coverage_vs_cases.csv"))
 
 
 ########## Connecting to project_functions
@@ -252,7 +252,7 @@ write_csv(corr_results, file.path("results", "cdc_corr_coverage_vs_cases.csv"))
 # Everything else is held the same, so coverage is the only difference between states
 
 # simulate each state
-state_results_file <- file.path("results", "state_sims.rds")
+state_results_file <- file.path("results/cdc_states_results", "state_sims.rds")
 
 # only run the simulations if they haven't been saved yet
 if (file.exists(state_results_file)) {
@@ -298,7 +298,7 @@ state_pred_table <- state_pred %>%
             `Observed cases, 2026` = cases)
 
 kable(state_pred_table)
-write_csv(state_pred_table, file.path("results", "state_predicted_vs_observed.csv"))
+write_csv(state_pred_table, file.path("results/cdc_states_results", "state_predicted_vs_observed.csv"))
 
 
 # 1 - Does the model rank states the same way the real data does?
@@ -315,7 +315,7 @@ pred_corr_results <- data.frame(
   significant = pred_corr$p.value < 0.05)
 
 kable(pred_corr_results)
-write_csv(pred_corr_results, file.path("results", "state_corr_predicted_vs_observed.csv"))
+write_csv(pred_corr_results, file.path("results/cdc_states_results", "state_corr_predicted_vs_observed.csv"))
 
 # 2. Predicted outbreak size vs observed cases
 # make a scatterplot of predicted outbreak size against observed cases
@@ -330,5 +330,5 @@ pred_vs_obs_plot <- ggplot(state_pred, aes(x = pred_median_size, y = cases)) +
   theme_minimal()
 
 pred_vs_obs_plot
-ggsave(file.path("results", "state_predicted_vs_observed.png"), pred_vs_obs_plot,
+ggsave(file.path("results/cdc_states_results", "state_predicted_vs_observed.png"), pred_vs_obs_plot,
        width = 7, height = 5, dpi = 300, bg = "white")

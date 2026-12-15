@@ -21,8 +21,8 @@ major_threshold <- 50
 # Define coverage needed for herd immunity
 herd_cov <- (1 - 1 / Ro) / vaccine_eff
 
-if (file.exists("results/scenarios.rds")) {
-  scenarios <- readRDS("results/scenarios.rds") # Load saved data if it already exists
+if (file.exists("results/sims/scenarios.rds")) {
+  scenarios <- readRDS("results/sims/scenarios.rds") # Load saved data if it already exists
 } else {
   scenarios <- lapply(coverages, function(cov) {
     run_many_sims(n_sims = n_sims, 
@@ -35,7 +35,7 @@ if (file.exists("results/scenarios.rds")) {
                   inf_per = infectious_period)
   }) %>%
     bind_rows() # Stack the 6 data frames into one
-  saveRDS(scenarios, "results/scenarios.rds") # save file
+  saveRDS(scenarios, "results/sims/scenarios.rds") # save file
 }
 
 # Adding additional columns
@@ -90,7 +90,7 @@ summary_table <- scenario_summary %>%
 # Print the table formatted
 knitr::kable(summary_table)
 # save as csv file
-write_csv(summary_table, file.path("results", "summary_table.csv"))
+write_csv(summary_table, file.path("results/sim", "summary_table.csv"))
 
 # Plots
 # sample of individual runs to draw as thin lines (all runs is too crowded)
@@ -123,7 +123,7 @@ cumulative_plot <- ggplot() +
         legend.position = "bottom")
 
 cumulative_plot
-ggsave(file.path("results", "cumulative_infections.png"), cumulative_plot,
+ggsave(file.path("results/sim", "cumulative_infections.png"), cumulative_plot,
        width = 8, height = 5, dpi = 300, bg = "white")
 
 
@@ -151,7 +151,7 @@ epi_plot <- ggplot() +
         legend.position = "none")
 
 epi_plot
-ggsave(file.path("results", "epidemic_curves.png"), epi_plot,
+ggsave(file.path("results/sim", "epidemic_curves.png"), epi_plot,
        width = 9, height = 5, dpi = 300, bg = "white")
 
 
@@ -169,7 +169,7 @@ size_plot <- ggplot(sim_summary, aes(x = coverage, y = final_size, color = cover
         legend.position = "none")
 
 size_plot
-ggsave(file.path("results", "final_size.png"), size_plot,
+ggsave(file.path("results/sim", "final_size.png"), size_plot,
        width = 7, height = 5, dpi = 300, bg = "white")
 
 
@@ -194,5 +194,5 @@ major_plot <- ggplot(scenario_summary, aes(x = vacc_cov * 100, y = p_major)) +
   theme(panel.grid.minor = element_blank())
 
 major_plot
-ggsave(file.path("results", "major_outbreak.png"), major_plot,
+ggsave(file.path("results/sim", "major_outbreak.png"), major_plot,
        width = 7, height = 5, dpi = 300, bg = "white")
