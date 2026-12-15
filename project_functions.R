@@ -128,6 +128,8 @@ run_simulation <- function(pop_size, vacc_cov, vacc_eff, n_days, Ro = 15,
   if (n_days < 1 || n_days != round(n_days)) {
     stop("n_days must be a positive whole number")
   }
+  # will error if invalid inputs to initial_pop or simulate_day
+  # (so don't need to add additional stop here)
   
   # create the starting population on day 0 
   pop <- initial_pop(pop_size, vacc_cov, vacc_eff)
