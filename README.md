@@ -39,7 +39,7 @@ STAT1560_Final_Project/
 `project_functions.R`: Contains the five functions that make up the simulation model. Load in analysis files with `source("project_functions.R")`.
 
 | Function | Purpose |
-|-------------------|-----------------------------------------------------|
+|--------------------|----------------------------------------------------|
 | `initial_pop()` | Creates the starting population by splitting `pop_size` people into the five compartments, with 5 initial infectious cases and the number protected set by vaccination coverage × vaccine effectiveness. |
 | `simulate_day()` | Advances the outbreak by one day, using random binomial draws to decide how many people move from susceptible to exposed, exposed to infectious, and infectious to recovered. |
 | `run_simulation()` | Simulates one complete outbreak by creating the starting population and calling `simulate_day()` once for each day, returning the daily counts for every compartment. |
@@ -85,7 +85,7 @@ The data files are not included in this repository. To get them:
 2.  **Measles cases:** Under *Map of measles cases among U.S. residents*, download the CSV file and save it as `data/measles_cases.csv`.
 
 | File | Columns used |
-|-------------------|-----------------------------------------------------|
+|--------------------|----------------------------------------------------|
 | `measles_vaccines.csv` | `Location`, `School.Year`, `Estimated.Percent.Vaccinated`, `Population.Size` (number of kindergarteners), `Percent.Surveyed`, `Category` |
 | `measles_cases.csv` | `Location`, `X2024`, `X2025`, `X2026` (reported cases per year) |
 
@@ -162,8 +162,7 @@ People move in one direction only: **S → E → I → R**. Protected individual
 
 All outputs are saved to `results/`
 
-**From `project_analysis.R`:**
-Saved to `results/sims`
+**From `project_analysis.R`:** Saved to `results/sims`
 
 | File | Contents |
 |------------------------------------|------------------------------------|
@@ -174,8 +173,7 @@ Saved to `results/sims`
 | `final_size.png` | Distribution of final outbreak size (log scale) |
 | `major_outbreak.png` | Probability of a major outbreak by coverage, with the herd immunity threshold |
 
-**From `cdc_data_analysis.R`:**
-Saved to `results/cdc_states_results`
+**From `cdc_data_analysis.R`:** Saved to `results/cdc_states_results`
 
 | File | Contents |
 |------------------------------------|------------------------------------|
@@ -219,3 +217,17 @@ Saved to `results/cdc_states_results`
 - The model also predicted much larger outbreaks than were reported. This is expected because the model assumes that everyone in the population mixes equally. Additionally, the model assumes there is no public health response besides vaccination, and real outbreaks are concentrated in under-vaccinated smaller communties that statewide averages can hide.
 
 ## Sources
+
+Data: In "Data" section of this report. All data from <https://www.cdc.gov/measles/data-research/>.
+
+Measles Information:
+
+<https://www.cdc.gov/measles/about/questions.html>
+
+<https://www.who.int/news-room/fact-sheets/detail/measles>
+
+SEIRV Model Information:
+
+<https://www.cdc.gov/cfa-modeling-and-forecasting/about/explainer-transmission-models.html#cdc_data_surveillance_section_2-compartmental-models>
+
+<https://plus.maths.org/maths-minute-r0-and-herd-immunity>
