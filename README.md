@@ -60,7 +60,7 @@ STAT1560_Final_Project/
 
 `project_analysis.R`: Runs 500 simulations at each of six coverage levels (70, 80, 85, 90, 95, 98%), then produces a summary table and four figures comparing the scenarios.
 
-`cdc_data_analysis.R`: Cleans and explores the CDC vaccination coverage and measles case data, tests the relationship between coverage and reproted cases, and simulates everys state using its own 2025-26 coverage to compared predicted with observed cases.
+`cdc_data_analysis.R`: Cleans and explores the CDC vaccination coverage and measles case data, tests the relationship between coverage and reported cases, and simulates everys state using its own 2025-26 coverage to compared predicted with observed cases.
 
 ## Required Packages
 
@@ -111,7 +111,7 @@ To rerun the simulations (for example, after changing a setting), delete `result
 | Exposed (E)     | Infected but not yet infectious (latent period) |
 | Infectious (I)  | Can infect others                               |
 | Recovered (R)   | Recovered and immune                            |
-| Protected (V)   | Effectively vaccinated; never infected          |
+| Protected (V)   | Effectively vaccinated (cannot be infected)     |
 
 People move in one direction only: **S → E → I → R**. Protected individuals never change compartments.
 
@@ -119,24 +119,24 @@ People move in one direction only: **S → E → I → R**. Protected individual
 
 | Parameter | Value | Notes |
 |----|----|----|
-| Population size | 10,000 | One community |
+| Population size | 10,000 | Approximately one community |
 | Basic reproduction number (R₀) | 15 | Measles R₀ is typically 12–18 |
 | Incubation period | 10 days | Average time from infection to becoming infectious |
 | Infectious period | 8 days | Average time infectious |
 | Vaccine effectiveness | 97% | Two doses of MMR |
-| Initial cases | E = 0, I = 5, R = 0 |  |
+| Initial cases | E = 0, I = 5, R = 0 | Need starting infections for outbreak to be modeled |
 | Simulation length | 365 days |  |
 | Simulations per scenario | 500 (coverage scenarios), 100 (each state) |  |
 
 ### Decisions
 
-- **Starting with 5 infectious people (E = 0, I = 5, R = 0).** By starting with several exposure cases instead of one, we reduce the chance that an outbreak dies out immediately by chance, while staying small relative to the population.
+- **Starting with 5 infectious people (E = 0, I = 5, R = 0).** By starting with several exposure cases instead of one, we reduce the chance that an outbreak dies out immediately by chance. 5 cases is relatively small compared to the total population.
 
-- **Converting periods to daily rates.** Recovery rate γ = 1 / infectious period; progression rate σ = 1 / incubation period; transmission rate β = R₀ × γ (since R₀ = β / γ).
+- **Converting periods to daily rates.** Recovery rate γ = 1 / infectious period; progression rate σ = 1 / incubation period; transmission rate β = R₀ × γ.
 
-- **Force of infection.** Each susceptible person's daily rate of infection is λ = β × I / N, assuming everyone mixes equally with everyone else.
+- **Force of infection.** Each susceptible person's daily rate of infection is λ = β × I / N (assuming everyone mixes equally with everyone else), where N is the total population size and I is infected individuals.
 
-- **Rates to probabilities.** Each daily rate is converted to a probability with p = 1 − e\^(−rate), which is always between 0 and 1.
+- **Rates to probabilities.** Each daily rate is converted to a probability with p = 1 − e\^(−rate). This probability is always between 0 and 1.
 
 - **Random transitions.** The number of people moving between compartments each day is drawn with `rbinom()`. All three draws use the counts from the start of the day, so no one moves through two compartments in one day.
 
@@ -146,17 +146,17 @@ People move in one direction only: **S → E → I → R**. Protected individual
 
 - **Major outbreak = more than 50 infections.** This matches CDC's description of large measles outbreaks as those with 50 or more cases (Mathis et al., 2025), and is ten times the number of initial cases.
 
-- **Population of 10,000 for every state.** Each state is simulated as a community of 10,000 people with that state's kindergarten coverage, rather than its full population. This community-sized population is a closer match, as real outbreaks are concentrated in smaller under-vaccinated communities. Using the same population size for every state allows comparison with only coverage differing between states.
+- **Population of 10,000 for every state.** Each state is simulated as a community of 10,000 people with that state's kindergarten coverage, rather than its full population. Using the same population size for every state allows comparison with only coverage differing between states. Additionally, when outbreaks do occur, they typically occur in smaller subset communities (rather than full state population).
 
 ### Assumptions and limitations
 
-- **Everyone mixes equally**, with no age structure, households, schools, or geography.
+- **Everyone mixes equally** - this model does not account for difference in age, geography, or social networks of interaction
 
-- **Closed population:** no births, deaths, or migration during the simulation, and no new cases imported after day 0.
+- **Closed population:** - this model does not account for births, deaths, or migration during the simulation, and no new cases are imported after day 0
 
-- **No public health response** (isolation, quarantine, or outbreak vaccination campaigns).
+- **No public health response** - measures such as isolation, quarantine, or outbreak vaccination campaigns are not accounted for by this model
 
-- **Kindergarten coverage stands in for population immunity.** It doesn't represent the immunity of the whole population, since most adults are immune from vaccination or past infection
+- **Kindergarten coverage stands in for population immunity.** - the kindergarten coverage is a rough approximation, but cannot fully represent the immunity of the whole population, considering most adults are immune from vaccination or past infection
 
 ### Output files
 
