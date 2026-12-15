@@ -163,6 +163,7 @@ People move in one direction only: **S → E → I → R**. Protected individual
 All outputs are saved to `results/`
 
 **From `project_analysis.R`:**
+Saved to `results/sims`
 
 | File | Contents |
 |------------------------------------|------------------------------------|
@@ -174,6 +175,7 @@ All outputs are saved to `results/`
 | `major_outbreak.png` | Probability of a major outbreak by coverage, with the herd immunity threshold |
 
 **From `cdc_data_analysis.R`:**
+Saved to `results/cdc_states_results`
 
 | File | Contents |
 |------------------------------------|------------------------------------|
@@ -204,7 +206,7 @@ All outputs are saved to `results/`
 | 95%      | 1.18        | 221 (36–310)            | 0.72              |
 | 98%      | 0.74        | 14 (9–26)               | 0.09              |
 
-*500 simulations per coverage level in a population of 10,000. Full results, including peak size and timing, are in `results/summary_table.csv`.*
+*500 simulations per coverage level in a population of 10,000. Full results, including peak size and timing, are in `results/sims/summary_table.csv`.*
 
 - **Higher coverage means smaller, slower outbreaks.** Median outbreak size falls from about 3,200 infections at 70% coverage to about 1,000 at 90%, and the peak comes later and is lower.
 - **The biggest change is between 95% and 98% coverage.** The effective R drops below 1 and coverage crosses the model's herd immunity threshold (96.2%). The probability of a major outbreak falls from 0.72 to 0.09.
