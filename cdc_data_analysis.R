@@ -4,9 +4,19 @@
 
 # Settings / libraries
 source("project_functions.R")
-library(tidyverse)
 library(knitr)
 set.seed(1560)
+
+# Simulation settings (same values as project_analysis.R)
+pop_size          <- 10000
+vaccine_eff       <- 0.97
+Ro                <- 15
+incubation_period <- 10
+infectious_period <- 8
+n_days            <- 365
+n_state_sims      <- 100   # simulations per state
+major_threshold   <- 50
+herd_cov          <- (1 - 1 / Ro) / vaccine_eff
 
 cases <- read.csv("data/measles_cases.csv")
 vacc_rates <- read.csv("data/measles_vaccines.csv")
@@ -14,7 +24,7 @@ vacc_rates <- read.csv("data/measles_vaccines.csv")
 # Cleaning the data
 vacc_rates <- 
   vacc_rates %>%
-  select(Location,
+  dplyr::select(Location,
          School.Year,
          Estimated.Percent.Vaccinated,
          Population.Size,
@@ -129,10 +139,11 @@ recent_vacc_rates %>%
 ggplot(recent_vacc_rates, aes(x = Estimated.Percent.Vaccinated)) +
   geom_histogram(binwidth = 1, fill = "steelblue", color = "white") +
   geom_vline(xintercept = 95, linetype = "dashed") +
-  geom_vline(xintercept = 96.2, linetype = "dotted", color = "red") +
+  geom_vline(xintercept = herd_cov * 100, linetype = "dotted", color = "red") +
   annotate("text", x = 95, y = Inf, label = "95% target",
            hjust = 1.1, vjust = 1.5) +
-  annotate("text", x = 96.2, y = Inf, label = "Model herd\nimmunity (96.2%)",
+  annotate("text", x = 96.2, y = Inf, label = "Herd
+immunity",
            hjust = -0.1, vjust = 1.2, color = "red") +
   labs(x = "Estimated % vaccinated (2025-26)", y = "Number of locations") +
   theme_minimal()
@@ -178,28 +189,101 @@ ggplot(cases_vs_cov, aes(x = Estimated.Percent.Vaccinated, y = cases)) +
   geom_vline(xintercept = 95, linetype = "dashed") +
   scale_y_continuous(trans = "log1p", breaks = c(0, 1, 10, 100, 1000)) +
   labs(x = "Estimated % vaccinated (2025-26)",
-       y = "Measles cases in 2025 (log scale)") +
+       y = "Measles cases in 2026 (log scale)") +
   theme_minimal()
 
 # Is there a statistically meaningful difference in cases
 # for different vaccination rates?
 corr_test <- cor.test(cases_vs_cov$Estimated.Percent.Vaccinated,
                       cases_vs_cov$cases,
-                      method = "spearman")
+                      method = "spearman",
+                      exact = FALSE)
 
 corr_results <- data.frame(
   rho = round(unname(corr_test$estimate), 3),
   p_value = signif(corr_test$p.value, 3),
   significant = corr_test$p.value < 0.05)
 
+kable(corr_results)
 
 
-
-########### Connecting to project_functions
+########## Connecting to project_functions
 # What would simulation look like given CDC vaccination rates, does
 # our simplified model predict cases similar to CDC case data?
+# Each state is simulated as a community of 10,000 people with that state's
+# 2025-26 kindergarten MMR coverage
+# Everything else is held the same, so coverage is the only difference between states
 
 # simulate each state
 state_results_file <- file.path("results", "state_sims.rds")
 
-# IN PROGRESS
+# only run the simulations if they haven't been saved yet
+if (file.exists(state_results_file)) {
+  state_sims <- readRDS(state_results_file)
+} else {
+  set.seed(1560)
+  # one set of simulations per state
+  state_sims <- lapply(seq_len(nrow(recent_vacc_rates)), function(i) {
+    run_many_sims(n_sims = n_state_sims,
+                  pop_size = pop_size,
+                  # CDC coverage is a percentage (e.g., 92.5) ->functions need a proportion (0.925)
+                  vacc_cov = recent_vacc_rates$Estimated.Percent.Vaccinated[i] / 100,
+                  vacc_eff = vaccine_eff,
+                  n_days = n_days,
+                  Ro = Ro,
+                  incub_per = incubation_period,
+                  inf_per = infectious_period) %>%
+      summarize_sims() %>%
+      mutate(Location = recent_vacc_rates$Location[i])
+  }) %>%
+    bind_rows()
+  saveRDS(state_sims, state_results_file)
+}
+
+# Predicted outcomes for each state, joined with observed 2026 cases
+# for each state: coverage, predicted infections per 10000, predicted prob of major outbreak, observed 2026 cases
+state_pred <- state_sims %>%
+  group_by(Location, vacc_cov) %>%
+  summarize(pred_median_size = median(final_size),
+            pred_p_major     = mean(final_size > major_threshold),
+            pred_p_ongoing   = mean(ongoing),
+            .groups = "drop") %>%
+  inner_join(cases_long %>% filter(case_year == 2026), by = "Location") %>%
+  mutate(had_cases = cases > 0)
+
+# Table of predicted vs observed, sorted by coverage
+state_pred %>%
+  arrange(vacc_cov) %>%
+  transmute(Location,
+            `Coverage (%)` = round(vacc_cov * 100, 1),
+            `Predicted infections per 10,000 (median)` = pred_median_size,
+            `Predicted P(major outbreak)` = round(pred_p_major, 2),
+            `Observed cases, 2026` = cases) %>%
+  kable()
+
+# 1 - Does the model rank states the same way the real data does?
+# spearman correlation between predicted and observed values
+# tests whethere the model ranks states the same way the real data does
+pred_corr <- cor.test(state_pred$pred_median_size,
+                      state_pred$cases,
+                      method = "spearman",
+                      exact = FALSE)
+
+pred_corr_results <- data.frame(
+  rho = round(unname(pred_corr$estimate), 3),
+  p_value = signif(pred_corr$p.value, 3),
+  significant = pred_corr$p.value < 0.05)
+
+kable(pred_corr_results)
+
+# 2. Predicted outbreak size vs observed cases
+# make a scatterplot of predicted outbreak size against observed cases
+ggplot(state_pred, aes(x = pred_median_size, y = cases)) +
+  geom_point() +
+  geom_text(data = slice_max(state_pred, cases, n = 5, with_ties = FALSE),
+            aes(label = Location), vjust = -0.7, size = 3) +
+  scale_x_continuous(trans = "log1p", breaks = c(0, 10, 100, 1000, 10000)) +
+  scale_y_continuous(trans = "log1p", breaks = c(0, 1, 10, 100, 1000)) +
+  labs(x = "Simulated infections per 10,000 (median of simulations)",
+       y = "Observed measles cases in 2026 (log scale)") +
+  theme_minimal()
