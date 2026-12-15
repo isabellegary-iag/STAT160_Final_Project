@@ -248,13 +248,42 @@ test_that("run_many_sims works with a single simulation", {
   expect_true(all(out$sim == 1))
 })
 
-test_that("run_many_sims matches a hand calculation", {
-  # with all probabilities equal to 1 there is no randomness, so every
-  # simulation should be identical to the run_simulation hand calculation
-  out <- run_many_sims(3, 105, 0.5, 1, n_days = 4,
-                       Ro = 15, incub_per = 1e-6, inf_per = 1e-6)
-  expect_equal(out$recovered, rep(c(0, 5, 5, 55, 55), times = 3))
-  expect_equal(out$infectious, rep(c(5, 0, 50, 0, 0), times = 3))
+test_that("run_many_sims matches a hand calculation, if all probabilities are 1", {
+  # Starting population from initial_pop(105, 0.5, 1):
+  #   105 - 5 infectious = 100 remaining
+  #   protected   = 100 * 0.5 * 1 = 50
+  #   susceptible = 100 - 50      = 50
+  #
+  # Tiny periods (1e-6 days) make every transition probability exactly 1,
+  # so there is no randomness
+  #   Day 1: all 50 S exposed, all 5 I recover
+  #   Day 2: no one infectious, so no new exposures; all 50 E become I
+  #   Day 3: all 50 I recover
+  #   Day 4: nothing left to happen
+  one_sim <- data.frame(
+    day         = 0:4,
+    susceptible = c(50,  0,  0,  0,  0),
+    exposed     = c( 0, 50,  0,  0,  0),
+    infectious  = c( 5,  0, 50,  0,  0),
+    recovered   = c( 0,  5,  5, 55, 55),
+    protected   = c(50, 50, 50, 50, 50))
+  
+  out <- run_many_sims(n_sims = 3, 
+                       pop_size = 105, 
+                       vacc_cov = 0.5, 
+                       vacc_eff = 1, 
+                       n_days = 4,
+                       Ro = 15, 
+                       incub_per = 1e-6, 
+                       inf_per = 1e-6)
+  
+  # with no randomness, all 3 simulations should match the hand calculation
+  for (s in 1:3) {
+    this_sim <- out %>%
+      filter(sim == s) %>%
+      dplyr::select(day, susceptible, exposed, infectious, recovered, protected)
+    expect_equal(this_sim, one_sim)
+  }
 })
 
 test_that("run_many_sims errors on invalid n_sims", {
