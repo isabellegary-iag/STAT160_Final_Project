@@ -10,11 +10,11 @@ Measles is a highly contagious infectious disease. Approximately 95% of a popula
 
 ### Methods
 
-1)  [Simulation model]{.underline}: a stochastic SEIRV model of measles transmission will be built with a set of tested R functions
+1)  Simulation model: a stochastic SEIRV model of measles transmission will be built with a set of tested R functions
 
-2)  [Coverage scenarios]{.underline}: outbreaks will be simulated using the SEIRV model for six vaccination coverage levels (70-98%) to investigate how coverage affects outbreak size and timing
+2)  Coverage scenarios: outbreaks will be simulated using the SEIRV model for six vaccination coverage levels (70-98%) to investigate how coverage affects outbreak size and timing
 
-3)  [Comparison with CDC data]{.underline}: state kindergarten MMR coverage and reported measles cases are explored and compared with simulations based on each state's respective 2025-2026 coverage data
+3)  Comparison with CDC data: state kindergarten MMR coverage and reported measles cases are explored and compared with simulations based on each state's respective 2025-2026 coverage data
 
 ## Repository structure
 
@@ -99,7 +99,7 @@ After opening the project folder in RStudio and setting working directory,
 
 3)  Run the CDC data analysis - source("cdc_data_analysis.R")
 
-To rerun the simulations (for example, after changing a setting), delete `results/scenarios.rds` or `results/state_sims.rds`. Otherwise, the saved results are loaded and the settings are not updated. All random draws use a set seed (`set.seed(1560)`).
+To rerun the simulations (for example, after changing a setting), delete `results/sims/scenarios.rds` or `results/cdc_states_results/state_sims.rds`. Otherwise, the saved results are loaded and the settings are not updated. All random draws use a set seed (`set.seed(1560)`).
 
 ## Model decisions and assumptions
 
