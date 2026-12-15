@@ -1,33 +1,190 @@
-# STAT160_Final_Project - IN PROGRESS
+# STAT160_Final_Project: Vaccination Coverage and Measles Outbreak Risk
 
-## Findings
+## Project Overview
 
 ### Background
 
+Measles is a highly contagious infectious disease. Approximately 95% of a population must be immune to prevent sustained spread. In November 2026, the U.S. lost its measles elimination status, following months of continuous transmission amid declining childhood vaccination rates.
+
+**Research Question:** How does MMR vaccination coverage affect the size and likelihood of measles outbreaks, and how well does a coverage-based simulation model explain the measles cases reported across U.S. states?
+
 ### Methods
 
-### Results
+1)  [Simulation model]{.underline}: a stochastic SEIRV model of measles transmission will be built with a set of tested R functions
+
+2)  [Coverage scenarios]{.underline}: outbreaks will be simulated using the SEIRV model for six vaccination coverage levels (70-98%) to investigate how coverage affects outbreak size and timing
+
+3)  [Comparison with CDC data]{.underline}: state kindergarten MMR coverage and reported measles cases are explored and compared with simulations based on each state's respective 2025-2026 coverage data
+
+## Repository structure
+
+```         
+STAT1560_Final_Project/
+├── README.md
+├── project_functions.R      # simulation functions
+├── project_analysis.R       # vaccination coverage scenarios (simulation only)
+├── cdc_data_analysis.R      # CDC data analysis + state-by-state simulations
+├── tests/
+│   └── test_project.R       # tests for project_functions.R
+├── data/                    # CDC data (see "Data")
+│   ├── measles_cases.csv
+│   └── measles_vaccines.csv
+└── results/                 # created automatically; all saved tables and plots
+```
 
 ## Files
 
-`project_functions.R`: Contains the functions to run the SEIRV simulation. (ADD MORE DETAIL) `test_project.R`: Contains the tests for all functions in `project_functions.R` `project_analysis.R`: Contains the analysis for SEIRV simulations. `cdc_data_analysis.R`: Contains analysis on the CDC data for measles cases and vaccination rates by state.
+`project_functions.R`: Contains the five functions that make up the simulation model. Load in analysis files with `source("project_functions.R")`.
 
-### Data
+| Function | Purpose |
+|---------------------|-----------------------------------------------------------------|
+| `initial_pop()` | Creates the starting population by splitting `pop_size` people into the five compartments, with 5 initial infectious cases and the number protected set by vaccination coverage × vaccine effectiveness. |
+| `simulate_day()` | Advances the outbreak by one day, using random binomial draws to decide how many people move from susceptible to exposed, exposed to infectious, and infectious to recovered. |
+| `run_simulation()` | Simulates one complete outbreak by creating the starting population and calling `simulate_day()` once for each day, returning the daily counts for every compartment. |
+| `run_many_sims()` | Repeats `run_simulation()` many times for the same vaccination scenario to capture random variation between outbreaks, combining all runs into one data frame labeled by simulation number and scenario. |
+| `summarize_sims()` | Reduces each simulated outbreak to one row of outcomes (final size, peak number infectious, peak day, end day, and whether it was still ongoing) for comparing outbreaks across scenarios. |
 
-Data is found in `data/`
+`tests/test_project.R`: Contains the tests for all functions in `project_functions.R` . The tests check for:
 
-### Functions
+- **Output format:** correct names, columns, and number of rows.
 
-### Tests
+- **Properties that must always hold:** the population total never changes, counts are never negative or missing, susceptible never increases, and the protected group never changes.
 
-### Analysis
+- **Edge cases:** no vaccination, perfect vaccination, R₀ = 0, and no disease present.
 
-## Dependencies
+- **Hand calculations:** with every transition probability set to 1, the simulation is no longer random, so exact results can be worked out by hand and compared.
 
-The following packages were used in this analysis:
+- **Input checks:** invalid inputs (e.g., coverage above 1, a negative infectious period, a non-whole number of days) stop with a clear error.
 
-- **Simulation:** base R (`stats`), using `rbinom()` for binomial random sampling
-- **Data manipulation:** tidyverse (dplyr, readr)
-- **Data visualization:** ggplot2 (part of the tidyverse)
-- **Table formatting:** knitr
-- **Testing:** testthat
+`project_analysis.R`: Runs 500 simulations at each of six coverage levels (70, 80, 85, 90, 95, 98%), then produces a summary table and four figures comparing the scenarios.
+
+`cdc_data_analysis.R`: Cleans and explores the CDC vaccination coverage and measles case data, tests the relationship between coverage and reproted cases, and simulates everys state using its own 2025-26 coverage to compared predicted with observed cases.
+
+## Required Packages
+
+The following packages are required: tidyverse, knitr, testthat
+
+Install once (libraries are loaded in the files automatically):
+
+```         
+install.packages(c("tidyverse", "knitr", "testthat"))
+```
+
+## Data
+
+Data is stored in `data/`
+
+All data are from the CDC's measles data page: <https://www.cdc.gov/measles/data-research/>. The data include confirmed measles cases reported to the CDC as of December 11, 2026.
+
+The data files are not included in this repository. To get them:
+
+1.  **Vaccination coverage:** Under *MMR vaccine coverage for kindergarteners by school year (2009–2026)*, download the CSV file and save it as `data/measles_vaccines.csv`.
+
+2.  **Measles cases:** Under *Map of measles cases among U.S. residents*, download the CSV file and save it as `data/measles_cases.csv`.
+
+| File | Columns used |
+|-----------------|-------------------------------------------------------|
+| `measles_vaccines.csv` | `Location`, `School.Year`, `Estimated.Percent.Vaccinated`, `Population.Size` (number of kindergarteners), `Percent.Surveyed`, `Category` |
+| `measles_cases.csv` | `Location`, `X2024`, `X2025`, `X2026` (reported cases per year) |
+
+## Steps to use the code
+
+After opening the project folder in RStudio and setting working directory,
+
+1) Run the tests - all tests should pass
+
+2) Run the coverage scenarios - source("project_analysis.R")
+
+3) Run the CDC data analysis - source("cdc_data_analysis.R")
+
+To rerun the simulations (for example, after changing a setting), delete `results/scenarios.rds` or `results/state_sims.rds`. Otherwise, the saved results are loaded and the settings are not updated. All random draws use a set seed (`set.seed(1560)`).
+
+## Model decisions and assumptions
+
+### Compartments
+
+| Compartment     | Meaning                                         |
+|-----------------|-------------------------------------------------|
+| Susceptible (S) | Can be infected                                 |
+| Exposed (E)     | Infected but not yet infectious (latent period) |
+| Infectious (I)  | Can infect others                               |
+| Recovered (R)   | Recovered and immune                            |
+| Protected (V)   | Effectively vaccinated; never infected          |
+
+People move in one direction only: **S → E → I → R**. Protected individuals never change compartments.
+
+### Parameters
+
+| Parameter | Value | Notes |
+|----|----|----|
+| Population size | 10,000 | One community |
+| Basic reproduction number (R₀) | 15 | Measles R₀ is typically 12–18 |
+| Incubation period | 10 days | Average time from infection to becoming infectious |
+| Infectious period | 8 days | Average time infectious |
+| Vaccine effectiveness | 97% | Two doses of MMR |
+| Initial cases | E = 0, I = 5, R = 0 |  |
+| Simulation length | 365 days |  |
+| Simulations per scenario | 500 (coverage scenarios), 100 (each state) |  |
+
+### Decisions
+
+- **Starting with 5 infectious people (E = 0, I = 5, R = 0).** By starting with several exposure cases instead of one, we reduce the chance that an outbreak dies out immediately by chance, while staying small relative to the population.
+
+- **Converting periods to daily rates.** Recovery rate γ = 1 / infectious period; progression rate σ = 1 / incubation period; transmission rate β = R₀ × γ (since R₀ = β / γ).
+
+- **Force of infection.** Each susceptible person's daily rate of infection is λ = β × I / N, assuming everyone mixes equally with everyone else.
+
+- **Rates to probabilities.** Each daily rate is converted to a probability with p = 1 − e\^(−rate), which is always between 0 and 1.
+
+- **Random transitions.** The number of people moving between compartments each day is drawn with `rbinom()`. All three draws use the counts from the start of the day, so no one moves through two compartments in one day.
+
+- **Herd immunity threshold.** More than 1 − 1/R₀ ≈ 93.3% of people must be protected. With a 97% effective vaccine, that requires about 93.3% / 0.97 ≈ 96.2% coverage.
+
+- **Cumulative infections = exposed + infectious + recovered.** Since no one returns to susceptible, everyone ever infected is in one of these three compartments.
+
+- **Major outbreak = more than 50 infections.** This matches CDC's description of large measles outbreaks as those with 50 or more cases (Mathis et al., 2025), and is ten times the number of initial cases.
+
+- **Population of 10,000 for every state.** Each state is simulated as a community of 10,000 people with that state's kindergarten coverage, rather than its full population. This community-sized population is a closer match, as real outbreaks are concentrated in smaller under-vaccinated communities. Using the same population size for every state allows comparison with only coverage differing between states.
+
+### Assumptions and limitations
+
+- **Everyone mixes equally**, with no age structure, households, schools, or geography.
+
+- **Closed population:** no births, deaths, or migration during the simulation, and no new cases imported after day 0.
+
+- **No public health response** (isolation, quarantine, or outbreak vaccination campaigns).
+
+- **Kindergarten coverage stands in for population immunity.** It doesn't represent the immunity of the whole population, since most adults are immune from vaccination or past infection
+
+### Output files
+
+All outputs are saved to `results/`
+
+**From `project_analysis.R`:**
+
+| File | Contents |
+|----|----|
+| `scenarios.rds` | Daily counts for all 3,000 simulated outbreaks |
+| `summary_table.csv` | Outcomes for each coverage level |
+| `cumulative_infections.png` | Cumulative infections over time by coverage |
+| `epidemic_curves.png` | Number infectious over time, one panel per coverage level |
+| `final_size.png` | Distribution of final outbreak size (log scale) |
+| `major_outbreak.png` | Probability of a major outbreak by coverage, with the herd immunity threshold |
+
+**From `cdc_data_analysis.R`:**
+
+| File | Contents |
+|----|----|
+| `cdc_case_summary_by_year.csv` | Total cases, locations with cases, and the location with the most cases, by year |
+| `cdc_coverage_summary_2025_26.csv` | Summary of 2025–26 coverage across locations |
+| `cdc_corr_coverage_vs_cases.csv` | Spearman correlation: coverage vs. 2026 cases |
+| `cdc_cases_distribution.png` | Distribution of reported cases per location, 2024–2026 |
+| `cdc_top_states.png`, `cdc_low_states.png` | Locations with the most and fewest cases |
+| `cdc_coverage_distribution.png` | Distribution of 2025–26 coverage |
+| `cdc_coverage_ranking.png` | Locations ranked by 2025–26 coverage |
+| `cdc_coverage_trend.png` | Coverage over time by school year |
+| `cdc_cases_vs_coverage.png` | 2026 cases vs. 2025–26 coverage |
+| `state_sims.rds` | Simulation outcomes for every state |
+| `state_predicted_vs_observed.csv` | Each state's coverage, simulated outbreak size, and observed 2026 cases |
+| `state_corr_predicted_vs_observed.csv` | Spearman correlation: simulated vs. observed |
+| `state_predicted_vs_observed.png` | Simulated outbreak size vs. observed 2026 cases |
