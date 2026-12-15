@@ -164,7 +164,7 @@ All outputs are saved to `results/`
 
 | File | Contents |
 |------------------------------------|------------------------------------|
-| `scenarios.rds` | Daily counts for all 3,000 simulated outbreaks |
+| `scenarios.rds` | Daily counts for all 3,000 (6 coverage levels * 500 simulations per coverage level) simulated outbreaks |
 | `summary_table.csv` | Outcomes for each coverage level |
 | `cumulative_infections.png` | Cumulative infections over time by coverage |
 | `epidemic_curves.png` | Number infectious over time, one panel per coverage level |
