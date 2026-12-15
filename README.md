@@ -30,6 +30,8 @@ STAT1560_Final_Project/
 │   ├── measles_cases.csv
 │   └── measles_vaccines.csv
 └── results/                 # created automatically; all saved tables and plots
+│   ├── sims/               # results from project_analysis.R
+│   └── cdc_states_results/ # results from cdc_data_analysis.R
 ```
 
 ## Files
