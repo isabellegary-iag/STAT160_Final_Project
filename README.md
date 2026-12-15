@@ -39,7 +39,7 @@ STAT1560_Final_Project/
 `project_functions.R`: Contains the five functions that make up the simulation model. Load in analysis files with `source("project_functions.R")`.
 
 | Function | Purpose |
-|----|----|
+|-------------------|-----------------------------------------------------|
 | `initial_pop()` | Creates the starting population by splitting `pop_size` people into the five compartments, with 5 initial infectious cases and the number protected set by vaccination coverage × vaccine effectiveness. |
 | `simulate_day()` | Advances the outbreak by one day, using random binomial draws to decide how many people move from susceptible to exposed, exposed to infectious, and infectious to recovered. |
 | `run_simulation()` | Simulates one complete outbreak by creating the starting population and calling `simulate_day()` once for each day, returning the daily counts for every compartment. |
@@ -85,7 +85,7 @@ The data files are not included in this repository. To get them:
 2.  **Measles cases:** Under *Map of measles cases among U.S. residents*, download the CSV file and save it as `data/measles_cases.csv`.
 
 | File | Columns used |
-|----|----|
+|-------------------|-----------------------------------------------------|
 | `measles_vaccines.csv` | `Location`, `School.Year`, `Estimated.Percent.Vaccinated`, `Population.Size` (number of kindergarteners), `Percent.Surveyed`, `Category` |
 | `measles_cases.csv` | `Location`, `X2024`, `X2025`, `X2026` (reported cases per year) |
 
@@ -118,7 +118,7 @@ People move in one direction only: **S → E → I → R**. Protected individual
 ### Parameters
 
 | Parameter | Value | Notes |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | Population size | 10,000 | One community |
 | Basic reproduction number (R₀) | 15 | Measles R₀ is typically 12–18 |
 | Incubation period | 10 days | Average time from infection to becoming infectious |
@@ -165,7 +165,7 @@ All outputs are saved to `results/`
 **From `project_analysis.R`:**
 
 | File | Contents |
-|----|----|
+|------------------------------------|------------------------------------|
 | `scenarios.rds` | Daily counts for all 3,000 (6 coverage levels \* 500 simulations per coverage level) simulated outbreaks |
 | `summary_table.csv` | Outcomes for each coverage level |
 | `cumulative_infections.png` | Cumulative infections over time by coverage |
@@ -176,7 +176,7 @@ All outputs are saved to `results/`
 **From `cdc_data_analysis.R`:**
 
 | File | Contents |
-|----|----|
+|------------------------------------|------------------------------------|
 | `cdc_case_summary_by_year.csv` | Total cases, locations with cases, and the location with the most cases, by year |
 | `cdc_coverage_summary_2025_26.csv` | Summary of 2025–26 coverage across locations |
 | `cdc_corr_coverage_vs_cases.csv` | Spearman correlation: coverage vs. 2026 cases |
@@ -212,8 +212,8 @@ All outputs are saved to `results/`
 
 ### Comparing the model with state-level case data
 
-- In 2025–26, [X] of [Y] locations had kindergarten MMR coverage below 95%, so most states fall in the range where the model predicts a high probability of a major outbreak.
-- Simulated outbreak size was only weakly and not significantly correlated with reported 2026 cases (Spearman's ρ = 0.21, p = 0.14). The relationship was in the expected direction, but state-level coverage alone did not reliably predict where cases occurred.
-- The model also predicted much larger outbreaks than were reported. This is expected, because the model assumes everyone mixes equally and includes no public health response, while real outbreaks are concentrated in under-vaccinated communities that statewide averages hide.
+- In 2025–26, 39 of 50 locations had kindergarten MMR coverage below 95%, so most states fall in the range where the model predicts a high probability of a major outbreak. (`results/cdc_states_results/cdc_coverage_summary_2025_26.csv)`
+- Simulated outbreak size was only weakly and not significantly correlated with reported 2026 cases (Spearman's ρ = 0.21, p = 0.14). The relationship was in the expected direction, but state-level coverage alone did not reliably predict where cases occurred. (`results/cdc_states_results/state_corr_predicted_vs_observed.csv`)
+- The model also predicted much larger outbreaks than were reported. This is expected because the model assumes that everyone in the population mixes equally. Additionally, the model assumes there is no public health response besides vaccination, and real outbreaks are concentrated in under-vaccinated smaller communties that statewide averages can hide.
 
 ## Sources
