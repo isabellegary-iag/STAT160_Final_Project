@@ -5,13 +5,13 @@ source("project_functions.R")
 set.seed(1560)
 
 
-pop_size  <- 10000
+pop_size  <- 10000 # people in each simulated population
 vaccine_eff  <- 0.97 # effectiveness of two dose measles vaccine
 Ro        <- 15 # Ro for measles
-incubation_period <- 10 # incubation period for measles 
-infectious_period <- 8 # infectious period for measles
-n_sims    <- 500
-n_days    <- 365 # one year 
+incubation_period <- 10 # incubation period for measles (days from infection to becoming infectious)
+infectious_period <- 8 # infectious period for measles (days a person stays infectious)
+n_sims    <- 500 # simulations per coverage level
+n_days    <- 365 # days per simulation
 coverages <- c(0.70, 0.80, 0.85, 0.90, 0.95, 0.98) # vaccination coverages of interest
 # Define what is considered a major outbreak
 # 10x the initial cases (10 * 5)
@@ -22,7 +22,7 @@ major_threshold <- 50
 herd_cov <- (1 - 1 / Ro) / vaccine_eff
 
 if (file.exists("results/scenarios.rds")) {
-  scenarios <- readRDS("results/scenarios.rds")
+  scenarios <- readRDS("results/scenarios.rds") # Load saved data if it already exists
 } else {
   scenarios <- lapply(coverages, function(cov) {
     run_many_sims(n_sims = n_sims, 
@@ -34,8 +34,8 @@ if (file.exists("results/scenarios.rds")) {
                   incub_per = incubation_period,
                   inf_per = infectious_period)
   }) %>%
-    bind_rows()
-  saveRDS(scenarios, "results/scenarios.rds")
+    bind_rows() # Stack the 6 data frames into one
+  saveRDS(scenarios, "results/scenarios.rds") # save file
 }
 
 # Adding additional columns
@@ -43,6 +43,9 @@ if (file.exists("results/scenarios.rds")) {
 cov_levels <- paste0(sort(unique(scenarios$vacc_cov)) * 100, "%")
 
 scenarios <- scenarios %>%
+  # cumulative - everyone ever infected
+  # week - day converted to weeks
+  # coverage - labels for coverage levels
   mutate(cumulative = exposed + infectious + recovered,
          week = day / 7,
          coverage = factor(paste0(vacc_cov * 100, "%"), levels = cov_levels))
@@ -55,6 +58,7 @@ sim_summary <- summarize_sims(scenarios) %>%
 # Summary table
 # one row per coverage level
 scenario_summary <- sim_summary %>%
+  # one group per coverage level (500 simulations each)
   group_by(vacc_cov, coverage) %>%
   summarize(
     # effective reproduction number at the start of the outbreak
@@ -72,6 +76,7 @@ scenario_summary <- sim_summary %>%
   )
 
 summary_table <- scenario_summary %>%
+  #trasmute creates new cols and only keeps those
   transmute(`Coverage` = coverage,
             `Effective R` = round(Re, 2),
             `Median infections (IQR)` = paste0(round(median_size), " (",
@@ -82,7 +87,9 @@ summary_table <- scenario_summary %>%
             `Median peak week` = round(median_peak_week, 1),
             `P(ongoing at day 365)` = round(p_ongoing, 3))
 
+# Print the table formatted
 knitr::kable(summary_table)
+# save as csv file
 write_csv(summary_table, file.path("results", "summary_table.csv"))
 
 # Plots
@@ -91,6 +98,8 @@ sims_shown <- scenarios %>%
   filter(sim <= 30)
 
 # 1. cumulative infections over time
+# Average cumulative infections over time for each coverage level on each week
+# across all 500 simulations
 cumulative_means <- scenarios %>%
   group_by(coverage, week) %>%
   summarize(cumulative = mean(cumulative), .groups = "drop")
@@ -119,6 +128,7 @@ ggsave(file.path("results", "cumulative_infections.png"), cumulative_plot,
 
 
 # 2. epidemic curves (number infectious over time)
+# average number infectious per coverage level per week
 infectious_means <- scenarios %>%
   group_by(coverage, week) %>%
   summarize(infectious = mean(infectious), .groups = "drop")
@@ -146,6 +156,7 @@ ggsave(file.path("results", "epidemic_curves.png"), epi_plot,
 
 
 # 3. distribution of final outbreak size
+# one point per simulation (sim_summary has one row per simulation)
 size_plot <- ggplot(sim_summary, aes(x = coverage, y = final_size, color = coverage)) +
   geom_jitter(width = 0.2, height = 0, alpha = 0.2, size = 0.8) +
   geom_boxplot(outlier.shape = NA, fill = NA, color = "black", width = 0.5) +
@@ -163,6 +174,7 @@ ggsave(file.path("results", "final_size.png"), size_plot,
 
 
 # 4. probability of a major outbreak
+# one point per coverage level, x is coverage as a percentage
 major_plot <- ggplot(scenario_summary, aes(x = vacc_cov * 100, y = p_major)) +
   geom_line() +
   geom_point(size = 2) +
