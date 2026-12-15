@@ -56,7 +56,7 @@ STAT1560_Final_Project/
 
 - **Hand calculations:** with every transition probability set to 1, the simulation is no longer random, so exact results can be worked out by hand and compared.
 
-- **Input checks:** invalid inputs (e.g., coverage above 1, a negative infectious period, a non-whole number of days) stop with a clear error.
+- **Input checks:** invalid inputs (e.g., coverage or effectiveness not between 0-1, an invalid infectious or incubation period, a non-whole number of days or simulations) stop with a clear error.
 
 `project_analysis.R`: Runs 500 simulations at each of six coverage levels (70, 80, 85, 90, 95, 98%), then produces a summary table and four figures comparing the scenarios.
 
