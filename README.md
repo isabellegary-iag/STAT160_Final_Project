@@ -99,7 +99,7 @@ After opening the project folder in RStudio and setting working directory,
 
 3)  Run the CDC data analysis - source("cdc_data_analysis.R")
 
-To rerun the simulations (for example, after changing a setting), delete `results/scenarios.rds` or `results/state_sims.rds`. Otherwise, the saved results are loaded and the settings are not updated. All random draws use a set seed (`set.seed(1560)`).
+To rerun the simulations (for example, after changing a setting), delete `results/sims/scenarios.rds` or `results/cdc_states_results/state_sims.rds`. Otherwise, the saved results are loaded and the settings are not updated. All random draws use a set seed (`set.seed(1560)`).
 
 ## Model decisions and assumptions
 
